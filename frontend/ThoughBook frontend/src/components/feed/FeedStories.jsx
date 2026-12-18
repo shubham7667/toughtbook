@@ -11,8 +11,8 @@ import {
   X,
 } from "lucide-react";
 import { getApiErrorMessage } from "./apiErrors";
+import { API_URL } from "../../api/apiClient";
 
-const API_URL = "http://localhost:8000";
 const STORY_DURATION = 7000;
 
 async function storyRequest(path, options = {}) {

@@ -17,8 +17,7 @@ import {
   Camera,
   Globe,
 } from "lucide-react";
-
-const API_URL = "http://localhost:8000";
+import { API_URL } from "../../api/apiClient";
 
 const BIO_LIMIT = 220;
 const QUOTE_LIMIT = 150;

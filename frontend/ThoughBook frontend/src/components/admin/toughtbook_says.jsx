@@ -10,9 +10,9 @@ import {
   XCircle,
   RotateCcw,
 } from "lucide-react";
+import { API_URL as API_BASE_URL } from "../../api/apiClient";
 
 const MAX_CHARS = 500;
-const API_BASE_URL = "http://localhost:8000";
 
 export default function ThoughtbookSays() {
   // --------------------------------------------------
