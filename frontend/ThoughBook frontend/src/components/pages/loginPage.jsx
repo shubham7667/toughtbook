@@ -1,6 +1,7 @@
 import React from 'react'
 import { useForm } from 'react-hook-form'
 import bg2 from '../../assets/bg2.png'
+import { API_URL } from '../../api/apiClient'
 
 const LoginPage = () => {
 
@@ -11,8 +12,7 @@ const LoginPage = () => {
   }
 
   const handleGoogleLogin = () => {
-    window.location.href =
-      "http://localhost:8000/thoughtbook/login/google"
+    window.location.href = `${API_URL}/thoughtbook/login/google`
   }
 
   return (

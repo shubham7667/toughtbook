@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Feather, Send, X } from "lucide-react";
 import { getApiErrorMessage } from "./apiErrors";
-
-const API_URL = "http://localhost:8000";
+import { API_URL } from "../../api/apiClient";
 
 function Avatar({ user }) {
   const name = user?.USER_NAME || "You";

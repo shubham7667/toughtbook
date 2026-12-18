@@ -20,6 +20,7 @@ import {
   MESSAGING_UNREAD_COUNT_CHANGED_EVENT,
   sumUnreadMessages,
 } from '../../api/messagingApi'
+import { API_URL } from '../../api/apiClient'
 import { useAuth } from '../context/AuthContext'
 
 const Nav = () => {
@@ -35,7 +36,7 @@ const Nav = () => {
   useEffect(() => {
     const getUser = async () => {
       try {
-        const response = await fetch('http://localhost:8000/me', {
+        const response = await fetch(`${API_URL}/me`, {
           credentials: 'include',
         })
 

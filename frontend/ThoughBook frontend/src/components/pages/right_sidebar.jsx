@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { Feather, Clock3 } from "lucide-react";
 import { getApiErrorMessage } from "../feed/apiErrors";
-
-const API_URL = "http://localhost:8000";
+import { API_URL } from "../../api/apiClient";
 
 const RightSidebar = ({ heightClass = "h-screen" }) => {
   const [thoughtbookSays, setThoughtbookSays] = useState(null);

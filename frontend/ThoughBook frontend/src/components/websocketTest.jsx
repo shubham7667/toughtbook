@@ -1,9 +1,13 @@
 import { useEffect } from "react";
+import { API_URL } from "../api/apiClient";
 
 
 function WebSocketTest() {
   useEffect(() => {
-    const socket = new WebSocket("ws://localhost:8000/ws");
+    const websocketUrl = new URL(API_URL);
+    websocketUrl.protocol = websocketUrl.protocol === "https:" ? "wss:" : "ws:";
+    websocketUrl.pathname = `${websocketUrl.pathname.replace(/\/$/, "")}/ws`;
+    const socket = new WebSocket(websocketUrl.toString());
 
     socket.onopen = () => {
       console.log("WebSocket connected");

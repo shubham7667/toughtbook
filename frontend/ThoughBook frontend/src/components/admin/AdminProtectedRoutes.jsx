@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Navigate, Outlet } from "react-router-dom";
-
-const API_URL = "http://localhost:8000";
+import { API_URL } from "../../api/apiClient";
 
 const AdminProtectedRoute = () => {
   const [status, setStatus] = useState("checking");
