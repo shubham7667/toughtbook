@@ -15,6 +15,7 @@ import SearchUsers from "./components/search_users"
 import NotificationsPage from "./components/pages/notifications"
 import MessageToast from "./components/messaging/MessageToast"
 import { useAuth } from "./components/context/AuthContext"
+import { Analytics } from '@vercel/analytics/react'
 const MessagingPage = lazy(() => import("./components/messaging/MessagingPage"))
 
 function App() {
@@ -64,6 +65,7 @@ function App() {
 
 
         </Routes>
+        <Analytics />
       </FollowProvider>
 
     </BrowserRouter>
