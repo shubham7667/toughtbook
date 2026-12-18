@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Feather, Clock3 } from "lucide-react";
+import { getApiErrorMessage } from "../feed/apiErrors";
 
 const API_URL = "http://localhost:8000";
 
@@ -25,7 +26,9 @@ const RightSidebar = ({ heightClass = "h-screen" }) => {
       setThoughtbookSays(data.thought || null);
     } catch (error) {
       console.error("Failed to load ThoughtBook Says:", error);
-      setThoughtError(error.message || "Unable to load ThoughtBook Says.");
+      setThoughtError(
+        getApiErrorMessage(error, "Unable to load ThoughtBook Says."),
+      );
     } finally {
       setIsThoughtLoading(false);
     }
@@ -41,13 +44,13 @@ const RightSidebar = ({ heightClass = "h-screen" }) => {
   return (
 <aside className={`hidden ${heightClass} w-[250px] shrink-0 overflow-hidden bg-[#f4f6fc] px-3 py-3 xl:block`}>
 
-          <div className="flex h-full flex-col gap-3 overflow-hidden">
+          <div className="flex h-full flex-col gap-3 overflow-y-auto">
 
           
 
             {/* THOUGHTBOOK SAYS */}
 
-            <div className="rounded-[20px] bg-white p-3 shadow-sm">
+            <div id="feed-discovery" className="rounded-[20px] bg-white p-3 shadow-sm">
 
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">

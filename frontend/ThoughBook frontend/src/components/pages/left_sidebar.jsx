@@ -1,147 +1,155 @@
+import { useNavigate } from "react-router-dom";
 import {
   Bookmark,
   Compass,
   Home,
   Bell,
-  User,
+  UserRound,
   PenSquare,
-  Search,
-  BookOpen,
-  Image,
   MessageCircle,
+  Search,
   Settings,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 const navItems = [
-  { label: "Home", icon: Home },
-  { label: "Explore", icon: Compass },
-  { label: "Search", icon: Search },
-  { label: "Stories", icon: BookOpen },
-  { label: "Gallery", icon: Image },
-  { label: "Messages", icon: MessageCircle },
-  { label: "Notifications", icon: Bell },
-  { label: "Saved", icon: Bookmark },
-  { label: "Profile", icon: User },
+  { label: "Home", icon: Home, path: "/userfeed" },
+  { label: "Search users", icon: Search, path: "/search" },
+  { label: "Explore", icon: Compass, target: "feed-discovery", fallbackTarget: "stories" },
+  { label: "Follow requests", icon: Bell, path: "/follow-requests" },
+  { label: "Messages", icon: MessageCircle, path: "/messages" },
+  { label: "Bookmarks", icon: Bookmark, comingSoon: true },
+  { label: "Profile", icon: UserRound, path: "/profile" },
+  { label: "Settings", icon: Settings, path: "/edit_profile" },
 ];
 
-const LeftSidebar = ({ userName, userHandle, profilePicture, heightClass = "h-screen" }) => {
+const LeftSidebar = ({
+  userName,
+  userHandle,
+  profilePicture,
+  heightClass = "h-screen",
+  activeItem = "Profile",
+  onCreatePost,
+}) => {
   const auth = useAuth();
+  const navigate = useNavigate();
   const authUser = auth?.user?.user ?? auth?.user;
   const displayName = userName ?? authUser?.USER_NAME ?? "Thoughtful writer";
-  const displayHandle = userHandle ?? (authUser?.USER_EMAIL_ID ? `@${authUser.USER_EMAIL_ID.split("@")[0]}` : "@yourhandle");
+  const displayHandle =
+    userHandle ??
+    (authUser?.USER_EMAIL_ID
+      ? `@${authUser.USER_EMAIL_ID.split("@")[0]}`
+      : "@yourhandle");
   const displayPicture = profilePicture ?? authUser?.USER_PROFILE_PIC;
   const userInitial = displayName.charAt(0).toUpperCase() || "U";
+
+  const handleNavClick = (item) => {
+    if (item.path) {
+      navigate(item.path);
+      return;
+    }
+
+    if (item.target) {
+      const target = document.getElementById(item.target);
+      if (target && target.offsetParent !== null) {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else {
+        const fallbackTarget = document.getElementById(item.fallbackTarget);
+        fallbackTarget?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+  };
+
+  const handleCreatePost = () => {
+    if (onCreatePost) {
+      onCreatePost();
+      return;
+    }
+    navigate("/userfeed");
+  };
+
   return (
-<aside className={`hidden ${heightClass} w-65 shrink-0 overflow-hidden border-r border-slate-200 bg-white px-3 py-3 lg:block`}>
+    <aside
+      className={`hidden ${heightClass} w-[228px] shrink-0 border-r border-slate-200/80 bg-white px-3.5 py-4 lg:block`}
+    >
+      <div className="flex h-full flex-col">
+        <nav aria-label="Main navigation" className="space-y-1">
+          {navItems.map(({ label, icon: Icon, ...item }) => {
+            const isActive = activeItem === label;
+            const isDisabled = Boolean(item.comingSoon);
 
-          <div className="flex h-full flex-col overflow-hidden">
+            return (
+              <button
+                key={label}
+                type="button"
+                disabled={isDisabled}
+                onClick={() => handleNavClick(item)}
+                aria-current={isActive ? "page" : undefined}
+                title={isDisabled ? `${label} are coming soon` : label}
+                className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[12px] transition ${
+                  isActive
+                    ? "bg-indigo-50 font-semibold text-indigo-700"
+                    : "font-medium text-slate-600 hover:bg-slate-50 hover:text-indigo-700"
+                } ${
+                  isDisabled
+                    ? "cursor-not-allowed opacity-50 hover:bg-transparent hover:text-slate-600"
+                    : ""
+                }`}
+              >
+                <Icon size={18} strokeWidth={isActive ? 2.2 : 1.8} />
+                <span className="flex-1">{label}</span>
+                {isDisabled && (
+                  <span className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">
+                    Soon
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
 
-            {/* LOGO */}
+        <button
+          type="button"
+          onClick={handleCreatePost}
+          className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-[13px] font-semibold text-white shadow-sm shadow-indigo-200 transition hover:bg-indigo-700 hover:shadow-md focus:outline-none focus:ring-4 focus:ring-indigo-100"
+        >
+          <PenSquare size={17} />
+          Create Post
+        </button>
 
-           
-
-      
-            {/* NAVIGATION */}
-
-            <nav className="mt-5 flex-1 space-y-1.5 overflow-hidden">
-
-              {navItems.map(
-                ({ label, icon: Icon }) => (
-
-                  <button
-                    key={label}
-                    type="button"
-                    className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left text-[15px] tracking-[-0.01em] transition ${label === "Profile"
-                      ? "bg-indigo-50 font-semibold text-indigo-600"
-                      : "font-normal text-slate-700 hover:bg-slate-50 hover:text-indigo-600"
-                      }`}
-                  >
-
-                    <Icon
-                      size={18}
-                      strokeWidth={label === "Profile" ? 2.2 : 1.8}
-                    />
-
-                    <span>{label}</span>
-
-                  </button>
-
-                )
+        <div className="mt-auto border-t border-slate-100 pt-4">
+          <div className="flex items-center gap-3 rounded-2xl px-2 py-2">
+            <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-indigo-100 text-sm font-bold text-indigo-700 ring-2 ring-indigo-100">
+              <span>{userInitial}</span>
+              {displayPicture && (
+                <img
+                  src={displayPicture}
+                  alt=""
+                  className="absolute inset-0 h-full w-full object-cover"
+                  onError={(event) => {
+                    event.currentTarget.style.display = "none";
+                  }}
+                />
               )}
-                    {/* CREATE POST */}
-
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13px] font-semibold text-slate-900">
+                {displayName}
+              </p>
+              <p className="truncate text-[11px] text-slate-500">{displayHandle}</p>
+            </div>
             <button
               type="button"
-              className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-indigo-500 px-4 py-2.5 text-[14px] font-semibold tracking-[-0.01em] text-white shadow-[0_10px_24px_rgba(79,70,229,0.25)] transition hover:bg-indigo-600"
+              onClick={() => navigate("/edit_profile")}
+              aria-label="Open settings"
+              className="rounded-full p-2 text-slate-400 transition hover:bg-slate-100 hover:text-indigo-600"
             >
-              <PenSquare size={17} />
-              Create Post
+              <Settings size={17} />
             </button>
-
-
-            </nav>
-
-            {/* USER */}
-
-            <div className="mt-3 border-t border-slate-200 pt-3">
-
-              <div className="flex items-center gap-3 rounded-2xl px-1 py-2">
-
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-indigo-400 bg-indigo-50">
-
-                  {displayPicture ? (
-                      <img
-                    src={displayPicture}
-                    alt={`${displayName}'s profile`}
-                        className="h-12 w-12 rounded-full object-cover"
-                        onError={(event) => {
-                          event.currentTarget.onerror = null;
-                          event.currentTarget.src =
-                            `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                              displayName
-                            )}&background=e0e7ff&color=4f46e5`;
-                        }}
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center text-base font-semibold text-indigo-600">
-                        {userInitial}
-                      </div>
-                    )}
-
-                </div>
-
-                <div className="min-w-0 flex-1">
-
-                  <p className="truncate text-[14px] font-semibold tracking-[-0.01em] text-slate-900">
-                    {displayName}
-                  </p>
-
-                  <p className="truncate text-[13px] font-normal text-slate-500">
-                    {displayHandle}
-                  </p>
-
-                </div>
-
-                <button
-                  type="button"
-                  aria-label="Settings"
-                  className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                >
-                  <Settings size={18} />
-                </button>
-
-
-              </div>
-
-            </div>
-
           </div>
-          
-
-        </aside>
-
-
+        </div>
+      </div>
+    </aside>
   );
 };
 

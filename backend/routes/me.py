@@ -1,11 +1,16 @@
-from fastapi import APIRouter, HTTPException, Request
+
+from fastapi import APIRouter, HTTPException, Request, Depends
+
 from app.auth.jwt import decode_jwt
-from app.database.edit_profile import get_user_profile_by_user_id
 from app.database.users import get_user_by_user_id
+from app.database.edit_profile import get_user_profile_by_user_id
+from app.database.follow.follows import get_follow_status
+
 
 router = APIRouter()
 
 
+# Normalize database row
 def normalize_row(row):
     if not row:
         return {}
@@ -23,18 +28,18 @@ def normalize_row(row):
     return normalized
 
 
-@router.get("/me")
+# Reusable authentication dependency
 async def get_current_user(request: Request):
 
-    token = request.cookies.get("access_token")
+    access_token = request.cookies.get("access_token")
 
-    if not token:
+    if not access_token:
         raise HTTPException(
             status_code=401,
             detail="Not authenticated"
         )
 
-    payload = decode_jwt(token)
+    payload = decode_jwt(access_token)
 
     if not payload:
         raise HTTPException(
@@ -42,10 +47,31 @@ async def get_current_user(request: Request):
             detail="Invalid or expired token"
         )
 
-    user_id = payload["sub"]
+    user_id = payload.get("sub")
+
+    if not user_id:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid token payload"
+        )
 
     user = get_user_by_user_id(user_id)
+
+    if not user:
+        raise HTTPException(
+            status_code=404,
+            detail="User not found"
+        )
+
+    return normalize_row(user)
+
+
+# Fetch complete profile information
+def get_complete_profile(user_id):
+
     profile_details = get_user_profile_by_user_id(user_id)
+
+    user = get_user_by_user_id(user_id)
 
     if not user:
         raise HTTPException(
@@ -54,85 +80,74 @@ async def get_current_user(request: Request):
         )
 
     normalized_user = normalize_row(user)
-    normalized_profile = normalize_row(profile_details) if profile_details else {}
+    normalized_profile = normalize_row(profile_details)
 
-    merged_user = {
+    return {
         **normalized_user,
-        "USER_BIO": normalized_profile.get("bio") or normalized_profile.get("BIO") or "",
-        "USER_QUOTE": normalized_profile.get("quote") or normalized_profile.get("QUOTE") or "",
-        "USER_LOCATION": normalized_profile.get("location") or normalized_profile.get("LOCATION") or "",
-        "USER_WEBSITE": normalized_profile.get("website") or normalized_profile.get("WEBSITE") or "",
-        "USER_TWITTER": normalized_profile.get("twitter") or normalized_profile.get("TWITTER") or "",
-        "USER_INSTAGRAM": normalized_profile.get("instagram") or normalized_profile.get("INSTAGRAM") or "",
-        "USER_LANGUAGES": normalized_profile.get("languages") or normalized_profile.get("LANGUAGES") or [],
-        "USER_INTERESTS": normalized_profile.get("interests") or normalized_profile.get("INTERESTS") or [],
-        "USER_PRIVATE_PROFILE": normalized_profile.get("private_profile") or normalized_profile.get("PRIVATE_PROFILE") or False,
-        "USER_SHOW_ACTIVITY": normalized_profile.get("show_activity") or normalized_profile.get("SHOW_ACTIVITY") or True,
-        "USER_NOTIFY_FOLLOWERS": normalized_profile.get("notify_followers") or normalized_profile.get("NOTIFY_FOLLOWERS") or True,
-        "bio": normalized_profile.get("bio") or normalized_profile.get("BIO") or "",
-        "quote": normalized_profile.get("quote") or normalized_profile.get("QUOTE") or "",
-        "location": normalized_profile.get("location") or normalized_profile.get("LOCATION") or "",
-        "website": normalized_profile.get("website") or normalized_profile.get("WEBSITE") or "",
-        "twitter": normalized_profile.get("twitter") or normalized_profile.get("TWITTER") or "",
-        "instagram": normalized_profile.get("instagram") or normalized_profile.get("INSTAGRAM") or "",
-        "languages": normalized_profile.get("languages") or normalized_profile.get("LANGUAGES") or [],
-        "interests": normalized_profile.get("interests") or normalized_profile.get("INTERESTS") or [],
-        "private_profile": normalized_profile.get("private_profile") or normalized_profile.get("PRIVATE_PROFILE") or False,
-        "show_activity": normalized_profile.get("show_activity") or normalized_profile.get("SHOW_ACTIVITY") or True,
-        "notify_followers": normalized_profile.get("notify_followers") or normalized_profile.get("NOTIFY_FOLLOWERS") or True,
+
+        "USER_BIO": normalized_profile.get("bio") or "",
+        "USER_QUOTE": normalized_profile.get("quote") or "",
+        "USER_LOCATION": normalized_profile.get("location") or "",
+        "USER_WEBSITE": normalized_profile.get("website") or "",
+        "USER_TWITTER": normalized_profile.get("twitter") or "",
+        "USER_INSTAGRAM": normalized_profile.get("instagram") or "",
+        "USER_LANGUAGES": normalized_profile.get("languages") or [],
+        "USER_INTERESTS": normalized_profile.get("interests") or [],
+
+        "USER_PRIVATE_PROFILE": normalized_profile.get("private_profile", False),
+        "USER_SHOW_ACTIVITY": normalized_profile.get("show_activity", True),
+        "USER_NOTIFY_FOLLOWERS": normalized_profile.get("notify_followers", True)
     }
+
+
+# /me endpoint
+@router.get("/me")
+async def me(current_user=Depends(get_current_user)):
+
+    user_id = current_user["USER_ID"]
+
+    complete_user = get_complete_profile(user_id)
 
     return {
         "message": "Authenticated",
-        "user": merged_user,
+        "user": complete_user
     }
-    
-@router.get('/profile')
-def get_profile(request:Request):
-        access_token = request.cookies.get('access_token')
-        if not access_token :
-            raise HTTPException(status_code=401,
-                                detail='not authorized')
-            
-        user = decode_jwt(access_token)
-        print("DECODED:", user)
 
-        if not user:
-            raise HTTPException(
-                status_code=401,
-                detail="invalid or expired token"
-            )
 
-        user_id = user["sub"]
-        print("USER ID FROM JWT:", user_id)
+# /profile endpoint
+@router.get("/profile")
+async def get_profile(current_user=Depends(get_current_user)):
 
-        get_user = get_user_by_user_id(user_id)
-        profile_details = get_user_profile_by_user_id(user_id)
-        print("USER FROM DB:", get_user)
+    user_id = current_user["USER_ID"]
 
-        if not get_user:    
-            raise HTTPException(
-                status_code=404,
-                detail="user not found"
-            )
+    complete_user = get_complete_profile(user_id)
 
-        return {
-            "USER_ID": get_user["USER_ID"],
-            "USER_NAME": get_user["USER_NAME"],
-            "USER_PROFILE_PIC": get_user["USER_PROFILE_PIC"],
-            "USER_EMAIL_ID": get_user["USER_EMAIL_ID"],
-            "USER_COVER_PIC": get_user["USER_COVER_PIC"],
-            "USER_BIO": profile_details["bio"] if profile_details else "",
-            "USER_QUOTE": profile_details["quote"] if profile_details else "",
-            "USER_LOCATION": profile_details["location"] if profile_details else "",
-            "USER_WEBSITE": profile_details["website"] if profile_details else "",
-            "USER_TWITTER": profile_details["twitter"] if profile_details else "",
-            "USER_INSTAGRAM": profile_details["instagram"] if profile_details else "",
-            "USER_LANGUAGES": profile_details["languages"] if profile_details else [],
-            "USER_INTERESTS": profile_details["interests"] if profile_details else [],
-            "USER_PRIVATE_PROFILE": profile_details["private_profile"] if profile_details else False,
-            "USER_SHOW_ACTIVITY": profile_details["show_activity"] if profile_details else True,
-            "USER_NOTIFY_FOLLOWERS": profile_details["notify_followers"] if profile_details else True,
-        }
+    return complete_user
 
-            
+
+@router.get("/public_profile/{profile_user_id}")
+async def get_public_profile(
+    profile_user_id: int,
+    current_user=Depends(get_current_user)
+):
+    profile = get_complete_profile(profile_user_id)
+    current_user_id = current_user["USER_ID"]
+    is_own_profile = str(current_user_id) == str(profile_user_id)
+    follow_status = (
+        "following"
+        if is_own_profile
+        else get_follow_status(current_user_id, profile_user_id)
+    )
+    is_private = bool(profile.get("USER_PRIVATE_PROFILE"))
+    can_view_profile = not is_private or is_own_profile or follow_status == "following"
+
+    return {
+        "user": {
+            "USER_ID": profile.get("USER_ID"),
+            "USER_NAME": profile.get("USER_NAME"),
+            "USER_PROFILE_PIC": profile.get("USER_PROFILE_PIC"),
+            "USER_BIO": profile.get("USER_BIO") if can_view_profile else "",
+        },
+        "is_private": is_private,
+        "can_view_profile": can_view_profile,
+    }

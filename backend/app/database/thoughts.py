@@ -29,11 +29,30 @@ def get_post_by_userId(user_id: int):
     try:
         cursor.execute(
             '''
-            SELECT post_id, user_id, thought
-            FROM thought
-            WHERE user_id = %s
+            SELECT
+                t.post_id,
+                t.user_id,
+                t.thought,
+                (
+                    SELECT COUNT(*)
+                    FROM thought_likes tl
+                    WHERE tl.thought_id = t.post_id
+                ) AS like_count,
+                (
+                    SELECT COUNT(*)
+                    FROM thought_comments tc
+                    WHERE tc.thought_id = t.post_id
+                ) AS comments_count,
+                EXISTS (
+                    SELECT 1
+                    FROM thought_likes tl
+                    WHERE tl.thought_id = t.post_id
+                    AND tl.user_id = %s
+                ) AS liked_by_me
+            FROM thought t
+            WHERE t.user_id = %s
             ''',
-            (user_id,)
+            (user_id, user_id)
         )
 
         return cursor.fetchall()
