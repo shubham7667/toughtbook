@@ -10,7 +10,9 @@ from dotenv import load_dotenv
 import os
 
 load_dotenv()
-
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
+COOKIE_SECURE = os.getenv("COOKIE_SECURE", "False").lower() == "true"
+COOKIE_SAMESITE = os.getenv("COOKIE_SAMESITE", "lax")
 admin_email= os.getenv('ADMIN_EMAIL')
 
 
@@ -64,15 +66,15 @@ async def google_callback(request: Request):
         )
 
         response = RedirectResponse(
-            url="http://localhost:5173/thought_says"
-        )
+    url=f"{FRONTEND_URL}/thought_says"
+)
 
         response.set_cookie(
             key="admin_access_token",
             value=admin_access_token,
-            secure=False,
+            secure=COOKIE_SECURE,
             httponly=True,
-            samesite="lax"
+            samesite=COOKIE_SAMESITE
         )
 
         return response
@@ -100,15 +102,15 @@ async def google_callback(request: Request):
         access_token = generate_jwt(user_id)
 
     response = RedirectResponse(
-        url="http://localhost:5173/profile"
+    url=f"{FRONTEND_URL}/profile"
     )
 
     response.set_cookie(
         key="access_token",
         value=access_token,
-        secure=False,
+        secure=COOKIE_SECURE,
         httponly=True,
-        samesite="lax"
+        samesite=COOKIE_SAMESITE
     )
 
     return response
