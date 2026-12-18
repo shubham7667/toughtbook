@@ -11,7 +11,7 @@ class ThoughtSchema(BaseModel):
 router = APIRouter()
 
 @router.post('/thought/post')
-async def post_thought(data: ThoughtSchema, request: Request):
+def post_thought(data: ThoughtSchema, request: Request):
     access_token = request.cookies.get('access_token')
     if not access_token:
         raise HTTPException(
@@ -26,9 +26,16 @@ async def post_thought(data: ThoughtSchema, request: Request):
             detail='Invalid or expired access token',
         )
 
+    thought = data.thought.strip()
+    if not thought:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail='Thought cannot be blank.',
+        )
+
     post_id = insert_thoughtPost(
         user_id=user['sub'],
-        thought=data.thought.strip(),
+        thought=thought,
     )
     return {
         'message': 'Your thought was posted successfully.',

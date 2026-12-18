@@ -9,7 +9,7 @@ def get_user_by_id(user_id: str):
         cursor.execute(
             """
             SELECT USER_ID, USER_NAME, USER_PROFILE_PIC, USER_EMAIL_ID
-            FROM user_log_details
+            FROM users
             WHERE USER_EMAIL_ID = %s
             """,
             (user_id,)
@@ -30,7 +30,7 @@ def get_user_by_user_id(user_id: str):
         cursor.execute(
             """
             SELECT USER_ID, USER_NAME, USER_PROFILE_PIC, USER_EMAIL_ID,USER_COVER_PIC
-            FROM user_log_details
+            FROM users
             WHERE USER_ID = %s
             """,
             (user_id,)
@@ -52,7 +52,7 @@ def create_user(
     try:
         cursor.execute(
             '''
-            INSERT INTO USER_LOG_DETAILS(
+            INSERT INTO users(
                 USER_NAME,
                 USER_PROFILE_PIC,
                 USER_EMAIL_ID

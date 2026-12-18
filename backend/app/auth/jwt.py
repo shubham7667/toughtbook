@@ -7,7 +7,7 @@ from fastapi import HTTPException
 load_dotenv()
 jwt_secretkey = os.getenv('JWT_SECRET_KEY')
 ALGORITHM='HS256'
-ACESS_TOKEN_EXPIRE_TIME=30
+ACESS_TOKEN_EXPIRE_TIME=100
 admin_email= os.getenv('ADMIN_EMAIL')
 
 

@@ -20,10 +20,11 @@ import {
   Grid2X2,
   Feather,
   Plus,
+  UserPlus,
 } from "lucide-react";
-
-const API_URL = "http://localhost:8000";
-
+import { API_URL } from "../../api/apiClient";
+import { useFollowCounts } from "../follow/useFollowSystem";
+import { FollowersList, FollowingList } from "../follow/FollowLists";
 
 const tabs = [
   { label: "Posts", icon: Grid2X2 },
@@ -36,11 +37,18 @@ const tabs = [
 const ProfilePage = () => {
   const [user, setUser] = useState(null);
   const [posts, setPosts] = useState([]);
+  const [loadedImageUrls, setLoadedImageUrls] = useState(() => new Set());
   const [activeTab, setActiveTab] = useState("Posts");
   const [isLoading, setIsLoading] = useState(true);
   const [isUploading, setIsUploading] = useState(false);
   const [openPostMenu, setOpenPostMenu] = useState(null);
   const [error, setError] = useState("");
+  const [followList, setFollowList] = useState(null);
+  const {
+    counts: followCounts,
+    loading: followCountsLoading,
+    error: followCountsError,
+  } = useFollowCounts(user?.USER_ID);
 
   const coverInputRef = useRef(null);
   const photoInputRef = useRef(null);
@@ -157,7 +165,7 @@ const ProfilePage = () => {
   const profileBio =
     user?.USER_BIO ||
     user?.bio ||
-    "Writing thoughtful updates, one moment at a time.";
+    "";
 
   const profileLocation =
     user?.USER_LOCATION || user?.location || "";
@@ -192,6 +200,25 @@ const ProfilePage = () => {
 
   const profilePicture =
     user?.USER_PROFILE_PIC || null;
+  const coverPicture =
+    user?.USER_COVER_PIC || null;
+
+  const markImageLoaded = (imageUrl) => {
+    if (!imageUrl) return;
+
+    setLoadedImageUrls((current) => {
+      if (current.has(imageUrl)) return current;
+      const next = new Set(current);
+      next.add(imageUrl);
+      return next;
+    });
+  };
+
+  const profileImagesLoaded =
+    (!profilePicture || loadedImageUrls.has(profilePicture)) &&
+    (!coverPicture || loadedImageUrls.has(coverPicture));
+  const isPageLoading =
+    isLoading || followCountsLoading || !profileImagesLoaded;
 
   // --------------------------------------------------
   // CHANGE PROFILE PICTURE
@@ -401,6 +428,7 @@ const ProfilePage = () => {
       <img
         src={profilePicture}
         alt={`${userName}'s profile`}
+        onLoad={() => markImageLoaded(profilePicture)}
         className={
           small
             ? "h-12 w-12 rounded-full object-cover"
@@ -408,6 +436,7 @@ const ProfilePage = () => {
         }
         onError={(event) => {
           console.error("Profile image failed to load:", profilePicture);
+          markImageLoaded(profilePicture);
 
           event.currentTarget.onerror = null;
           event.currentTarget.src =
@@ -425,6 +454,27 @@ const ProfilePage = () => {
 
   return (
     <div className="h-screen overflow-hidden bg-[#f4f6fc] text-[15px] leading-normal text-slate-800 antialiased">
+      {isPageLoading && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#f4f6fc]/95 backdrop-blur-sm"
+          role="status"
+          aria-live="polite"
+          aria-label="Loading your profile"
+        >
+          <div className="w-64 rounded-2xl border border-slate-200 bg-white p-5 shadow-lg">
+            <div
+              className="h-1.5 overflow-hidden rounded-full bg-indigo-100"
+              role="progressbar"
+              aria-label="Loading profile content"
+            >
+              <div className="h-full w-full animate-pulse rounded-full bg-indigo-500" />
+            </div>
+            <p className="mt-3 text-center text-sm font-medium text-slate-600">
+              Loading your profile...
+            </p>
+          </div>
+        </div>
+      )}
       <Nav />
 
       <div className="mx-auto flex h-[calc(100vh-72px)] max-w-[1600px] overflow-hidden">
@@ -435,17 +485,26 @@ const ProfilePage = () => {
             MAIN PROFILE
         ========================================== */}
 
-        <main className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
+        <main
+          className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden"
+          aria-busy={isPageLoading}
+        >
 
           {/* COVER */}
 
           <section className="relative h-70 overflow-hidden bg-linear-to-br from-indigo-950 via-slate-800 to-slate-500">
 
-            {user?.USER_COVER_PIC && (
+            {coverPicture && (
               <img
-                src={user.USER_COVER_PIC}
+                src={coverPicture}
                 alt="Cover"
                 className="absolute inset-0 h-full w-full object-cover"
+                onLoad={() => markImageLoaded(coverPicture)}
+                onError={(event) => {
+                  console.error("Cover image failed to load:", coverPicture);
+                  markImageLoaded(coverPicture);
+                  event.currentTarget.style.display = "none";
+                }}
               />
             )}
 
@@ -525,6 +584,15 @@ const ProfilePage = () => {
                 {/* ACTION BUTTONS */}
 
                 <div className="mt-4 flex flex-wrap gap-2 sm:mt-0">
+
+                  <button
+                    type="button"
+                    onClick={() => navigate("/follow-requests")}
+                    className="flex items-center gap-2 rounded-full border border-indigo-100 bg-indigo-50 px-4 py-2.5 text-[13px] font-semibold text-indigo-700 transition hover:bg-indigo-100"
+                  >
+                    <UserPlus size={16} />
+                    Follow Requests
+                  </button>
 
                   <button
                     type="button"
@@ -635,29 +703,39 @@ const ProfilePage = () => {
 
                 </div>
 
-                <div className="border-b border-slate-200 px-4 py-4 text-center sm:border-b-0 sm:border-r">
+                <button
+                  type="button"
+                  onClick={() => setFollowList("followers")}
+                  className="border-b border-slate-200 px-4 py-4 text-center transition hover:bg-indigo-50/60 sm:border-b-0 sm:border-r"
+                  aria-label="View followers"
+                >
 
                   <p className="text-[20px] font-bold tabular-nums tracking-[-0.02em] text-slate-900">
-                    0
+                    {followCountsLoading ? "…" : followCounts?.followers ?? "—"}
                   </p>
 
                   <p className="mt-0.5 text-[13px] font-normal text-slate-500">
                     Followers
                   </p>
 
-                </div>
+                </button>
 
-                <div className="border-b border-slate-200 px-4 py-4 text-center sm:border-b-0 sm:border-r">
+                <button
+                  type="button"
+                  onClick={() => setFollowList("following")}
+                  className="border-b border-slate-200 px-4 py-4 text-center transition hover:bg-indigo-50/60 sm:border-b-0 sm:border-r"
+                  aria-label="View following"
+                >
 
                   <p className="text-[20px] font-bold tabular-nums tracking-[-0.02em] text-slate-900">
-                    0
+                    {followCountsLoading ? "…" : followCounts?.following ?? "—"}
                   </p>
 
                   <p className="mt-0.5 text-[13px] font-normal text-slate-500">
                     Following
                   </p>
 
-                </div>
+                </button>
 
                 <div className="px-4 py-4 text-center">
 
@@ -670,8 +748,12 @@ const ProfilePage = () => {
                   </p>
 
                 </div>
-
               </div>
+              {followCountsError && (
+                <p className="mt-2 text-right text-xs text-rose-600" role="alert">
+                  {followCountsError}
+                </p>
+              )}
 
               {/* HIGHLIGHT */}
 
@@ -731,6 +813,12 @@ const ProfilePage = () => {
 
                 </div>
 
+                {followList === "followers" && (
+                  <FollowersList onClose={() => setFollowList(null)} />
+                )}
+                {followList === "following" && (
+                  <FollowingList onClose={() => setFollowList(null)} />
+                )}
               </div>
 
               {/* ======================================
@@ -831,6 +919,11 @@ const ProfilePage = () => {
                               <Clock3 size={13} />
                               {post.created_at ||
                                 "Shared thought"}
+                            </span>
+
+                            <span className="inline-flex items-center gap-1.5" aria-label={`${post.comments_count ?? 0} comments`}>
+                              <MessageCircle size={13} aria-hidden="true" />
+                              {post.comments_count ?? 0}
                             </span>
 
                             <button
